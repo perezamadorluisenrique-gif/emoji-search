@@ -29,8 +29,10 @@ import type { Settings } from './src/settings.ts';
 import { findClosed, findTrigger } from './src/trigger.ts';
 import { findUnsupported } from './src/support.ts';
 import { renderMore } from './src/more-link.ts';
+import { t as tr } from './src/i18n.ts';
 
-const TONE_NAMES = ['Default', 'Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'];
+const toneName = (i: number) => tr(`tone.${i}` as 'tone.0');
+const groupName = (i: number) => tr(`group.${i}` as 'group.0');
 const SUPPORT_KEY = 'emoji-search-unsupported';
 const HISTORY_MAX = 200;
 
@@ -55,15 +57,15 @@ export default class EmojiSearchPlugin extends Plugin {
 
     this.addCommand({
       id: 'insert-emoji',
-      name: 'Insert emoji',
+      name: tr('command.insert'),
       icon: 'smile-plus',
       callback: () => this.openPicker(),
     });
-    this.addRibbonIcon('smile-plus', 'Insert emoji', () => this.openPicker());
+    this.addRibbonIcon('smile-plus', tr('command.insert'), () => this.openPicker());
     this.registerEvent(
       this.app.workspace.on('editor-menu', (menu) => {
         if (!this.settings.editorMenu) return;
-        menu.addItem((item) => item.setTitle('Insert emoji').setIcon('smile-plus').onClick(() => this.openPicker()));
+        menu.addItem((item) => item.setTitle(tr('command.insert')).setIcon('smile-plus').onClick(() => this.openPicker()));
       }),
     );
     this.registerEditorSuggest(new ShortcodeSuggest(this));
@@ -138,9 +140,9 @@ export default class EmojiSearchPlugin extends Plugin {
     }
     try {
       await navigator.clipboard.writeText(char);
-      new Notice(`${char} copied`);
+      new Notice(tr('notice.copied', { char }));
     } catch {
-      new Notice(`${char}: select a note to insert it`);
+      new Notice(tr('notice.selectNote', { char }));
     }
   }
 
@@ -227,15 +229,15 @@ class EmojiModal extends Modal {
 
   onOpen() {
     this.modalEl.addClass('emoji-search-modal');
-    this.titleEl.setText('Insert emoji');
+    this.titleEl.setText(tr('command.insert'));
 
     const head = this.contentEl.createDiv({ cls: 'emoji-search-head' });
     this.input = head.createEl('input', {
       type: 'text',
       cls: 'emoji-search-input',
       attr: {
-        placeholder: 'Search emojis',
-        'aria-label': 'Search emojis',
+        placeholder: tr('picker.search'),
+        'aria-label': tr('picker.search'),
         role: 'combobox',
         'aria-expanded': 'true',
         'aria-controls': 'emoji-search-list',
@@ -254,14 +256,14 @@ class EmojiModal extends Modal {
       el.addEventListener('click', () => this.goToSection(i));
       this.tabs.push(el);
     };
-    addTab('Frequently used', '🕘', 0);
-    GROUPS.forEach((g, i) => addTab(cap(g), GROUP_ICONS[i], i + 1));
+    addTab(tr('picker.frequent'), '🕘', 0);
+    GROUPS.forEach((_g, i) => addTab(groupName(i), GROUP_ICONS[i], i + 1));
 
     this.scroller = this.contentEl.createDiv({ cls: 'emoji-search-scroll' });
     this.sections = this.scroller.createDiv({ cls: 'emoji-search-sections' });
-    this.results = this.scroller.createDiv({ cls: 'emoji-search-results emoji-search-hidden', attr: { id: 'emoji-search-found', role: 'listbox', 'aria-label': 'Search results' } });
+    this.results = this.scroller.createDiv({ cls: 'emoji-search-results emoji-search-hidden', attr: { id: 'emoji-search-found', role: 'listbox', 'aria-label': tr('picker.results') } });
     this.sections.setAttribute('role', 'listbox');
-    this.sections.setAttribute('aria-label', 'Emojis');
+    this.sections.setAttribute('aria-label', tr('picker.emojis'));
     this.sections.id = 'emoji-search-list';
     this.info = this.contentEl.createDiv({ cls: 'emoji-search-info' });
     this.live = this.contentEl.createDiv({ cls: 'emoji-search-live', attr: { 'aria-live': 'polite' } });
@@ -306,8 +308,8 @@ class EmojiModal extends Modal {
   private paintTone() {
     const tone = this.plugin.settings.tone;
     this.toneBtn.setText(withTone(lookupChar('✋')!, tone));
-    this.toneBtn.setAttribute('aria-label', `Skin tone: ${TONE_NAMES[tone].toLowerCase()}`);
-    this.toneBtn.setAttribute('title', `Skin tone: ${TONE_NAMES[tone].toLowerCase()}`);
+    this.toneBtn.setAttribute('aria-label', tr('picker.tone', { tone: toneName(tone).toLocaleLowerCase() }));
+    this.toneBtn.setAttribute('title', tr('picker.tone', { tone: toneName(tone).toLocaleLowerCase() }));
   }
 
   private cycleTone() {
@@ -336,7 +338,7 @@ class EmojiModal extends Modal {
     });
     if (hidden) {
       cell.addClass('is-unsupported');
-      cell.setAttribute('title', 'May not display on this device');
+      cell.setAttribute('title', tr('picker.unsupported'));
     }
     return cell;
   }
@@ -362,10 +364,10 @@ class EmojiModal extends Modal {
         this.cells.push(this.makeCell(this.results, e, i, 'r'));
       });
       if (!found.length) {
-        this.results.createDiv({ cls: 'emoji-search-empty', text: `No emojis match "${q}"` });
-        this.results.createDiv({ cls: 'emoji-search-empty-hint', text: 'Search by name, keyword, :shortcode: or paste an emoji.' });
+        this.results.createDiv({ cls: 'emoji-search-empty', text: tr('picker.noMatch', { query: q }) });
+        this.results.createDiv({ cls: 'emoji-search-empty-hint', text: tr('picker.hint') });
       }
-      this.announce(found.length ? `${found.length} emojis` : 'No emojis match');
+      this.announce(found.length ? tr('picker.count', { count: found.length }) : tr('picker.noMatchShort'));
     } else {
       this.results.addClass('emoji-search-hidden');
       this.sections.removeClass('emoji-search-hidden');
@@ -387,8 +389,8 @@ class EmojiModal extends Modal {
       const frequent = top(s.history, s.frequentShown, Date.now())
         .map((c) => lookupChar(c))
         .filter((e): e is Emoji => !!e && !hidden.has(e.char));
-      block('Frequently used', frequent, 0);
-      GROUPS.forEach((g, gi) => block(cap(g), ALL.filter((e) => e.group === gi && !hidden.has(e.char)), gi + 1));
+      block(tr('picker.frequent'), frequent, 0);
+      GROUPS.forEach((_g, gi) => block(groupName(gi), ALL.filter((e) => e.group === gi && !hidden.has(e.char)), gi + 1));
       this.sections.appendChild(frag);
       this.tabs[0]?.toggleClass('is-hidden', frequent.length === 0);
       if (frequent.length === 0) this.sectionEls[0].addClass('emoji-search-hidden');
@@ -425,7 +427,7 @@ class EmojiModal extends Modal {
     if (e.shortcodes.length) {
       this.info.createSpan({ cls: 'emoji-search-info-codes', text: e.shortcodes.slice(0, 3).map((c) => `:${c}:`).join(' ') });
     }
-    this.info.createSpan({ cls: 'emoji-search-info-hint', text: '↵ insert · ⇧↵ keep' });
+    this.info.createSpan({ cls: 'emoji-search-info-hint', text: tr('picker.keys') });
   }
 
   /** The cell one row up or down, nearest in the same column, across section boundaries. */
@@ -597,7 +599,7 @@ class ShortcodeSuggest extends EditorSuggest<Emoji> {
       name.appendText(':');
     } else name.setText(nameOf(e));
     if (!e.shortcodes.some((c) => c.includes(q))) el.createSpan({ cls: 'emoji-search-suggestion-why', text: nameOf(e) });
-    if (this.plugin.frecencyOf(e) >= 1.5) setIcon(el.createSpan({ cls: 'emoji-search-suggestion-used', attr: { 'aria-label': 'Used often' } }), 'history');
+    if (this.plugin.frecencyOf(e) >= 1.5) setIcon(el.createSpan({ cls: 'emoji-search-suggestion-used', attr: { 'aria-label': tr('picker.usedOften') } }), 'history');
   }
 
   selectSuggestion(e: Emoji) {
@@ -663,21 +665,21 @@ class EmojiSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
     const save = () => void this.plugin.saveSettings();
 
-    new Setting(containerEl).setName('Picker').setHeading();
+    new Setting(containerEl).setName(tr('settings.picker')).setHeading();
 
     new Setting(containerEl)
-      .setName('Skin tone')
-      .setDesc('Used for emojis that have skin tone variants, such as 👋. The picker has a button for it too.')
+      .setName(tr('settings.tone.name'))
+      .setDesc(tr('settings.tone.desc'))
       .addDropdown((d) => {
         const hand = lookupChar('✋')!;
         const options: Record<string, string> = {};
-        for (let i = 0; i < TONE_NAMES.length; i++) options[String(i)] = `${withTone(hand, i)} ${TONE_NAMES[i]}`;
+        for (let i = 0; i < 6; i++) options[String(i)] = `${withTone(hand, i)} ${toneName(i)}`;
         d.addOptions(options).setValue(String(s.tone)).onChange((v) => void this.setTone(Number(v)));
       });
 
     new Setting(containerEl)
-      .setName('Frequently used shown')
-      .setDesc('How many often-used emojis the picker lists at the top. Zero hides the section.')
+      .setName(tr('settings.frequent.name'))
+      .setDesc(tr('settings.frequent.desc'))
       .addSlider((sl) =>
         sl.setLimits(0, 48, 8).setValue(s.frequentShown).onChange((v) => {
           s.frequentShown = v;
@@ -686,7 +688,7 @@ class EmojiSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Show the picker in the editor menu')
+      .setName(tr('settings.editorMenu'))
       .addToggle((t) =>
         t.setValue(s.editorMenu).onChange((v) => {
           s.editorMenu = v;
@@ -694,11 +696,11 @@ class EmojiSettingTab extends PluginSettingTab {
         }),
       );
 
-    new Setting(containerEl).setName('Typing').setHeading();
+    new Setting(containerEl).setName(tr('settings.typing')).setHeading();
 
     new Setting(containerEl)
-      .setName('Suggest while typing')
-      .setDesc('Type a colon and two letters, like :smi, to get emoji suggestions in the editor.')
+      .setName(tr('settings.suggest.name'))
+      .setDesc(tr('settings.suggest.desc'))
       .addToggle((t) =>
         t.setValue(s.suggest).onChange((v) => {
           s.suggest = v;
@@ -707,8 +709,8 @@ class EmojiSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Letters before suggesting')
-      .setDesc('Characters needed after the colon.')
+      .setName(tr('settings.minChars.name'))
+      .setDesc(tr('settings.minChars.desc'))
       .addSlider((sl) =>
         sl.setLimits(1, 4, 1).setValue(s.minChars).onChange((v) => {
           s.minChars = v;
@@ -717,7 +719,7 @@ class EmojiSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Suggestions shown')
+      .setName(tr('settings.suggestMax'))
       .addSlider((sl) =>
         sl.setLimits(3, 20, 1).setValue(s.suggestMax).onChange((v) => {
           s.suggestMax = v;
@@ -726,8 +728,8 @@ class EmojiSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Convert complete shortcodes')
-      .setDesc('Typing the closing colon of :tada: turns it into 🎉. Undo brings the text back.')
+      .setName(tr('settings.closingColon.name'))
+      .setDesc(tr('settings.closingColon.desc'))
       .addToggle((t) =>
         t.setValue(s.closingColon).onChange((v) => {
           s.closingColon = v;
@@ -735,11 +737,11 @@ class EmojiSettingTab extends PluginSettingTab {
         }),
       );
 
-    new Setting(containerEl).setName('Data').setHeading();
+    new Setting(containerEl).setName(tr('settings.data')).setHeading();
 
     new Setting(containerEl)
-      .setName('Show emojis this device cannot display')
-      .setDesc('Newer emojis can show up as empty boxes on older systems. They are hidden unless you turn this on.')
+      .setName(tr('settings.unsupported.name'))
+      .setDesc(tr('settings.unsupported.desc'))
       .addToggle((t) =>
         t.setValue(s.showUnsupported).onChange((v) => {
           s.showUnsupported = v;
@@ -747,17 +749,17 @@ class EmojiSettingTab extends PluginSettingTab {
         }),
       )
       .addButton((b) =>
-        b.setButtonText('Check again').onClick(() => {
+        b.setButtonText(tr('settings.checkAgain')).onClick(() => {
           this.plugin.detectSupport(true);
-          new Notice('Checking which emojis this device can display');
+          new Notice(tr('notice.checking'));
         }),
       );
 
     new Setting(containerEl)
-      .setName('Frequently used emojis')
-      .setDesc('The history behind the frequently used section and the order of suggestions.')
+      .setName(tr('settings.history.name'))
+      .setDesc(tr('settings.history.desc'))
       .addButton((b) =>
-        b.setButtonText(this.confirmClear ? 'Click again to clear' : 'Clear').onClick(() => {
+        b.setButtonText(this.confirmClear ? tr('settings.clearConfirm') : tr('settings.clear')).onClick(() => {
           if (!this.confirmClear) {
             this.confirmClear = true;
             this.display();
