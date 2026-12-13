@@ -6,6 +6,8 @@ Open a picker with every emoji, or type `:smi` in a note and pick from a list. I
 
 ![The Insert emoji picker with category tabs, a search field and a skin tone button](https://raw.githubusercontent.com/perezamadorluisenrique-gif/emoji-search/main/docs/screenshot.png)
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/emoji-search/issues/new/choose) with the text and what it should say.
+
 ## Usage
 
 **Picker.** Run **Emoji Search: Insert emoji** from the command palette, click the smiley in the ribbon, or right-click in the editor. There is no default hotkey: set one in **Settings → Hotkeys** if you want it.

@@ -1,6 +1,6 @@
 {
   "name": "emoji-search",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Emoji Search for Obsidian - Insert emojis from a searchable picker or by typing a :shortcode.",
   "main": "main.js",
   "scripts": {
